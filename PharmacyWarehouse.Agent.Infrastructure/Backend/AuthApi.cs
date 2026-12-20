@@ -39,6 +39,7 @@ public sealed class AuthApi : IAuthApi
             {
                 HttpStatusCode.BadRequest => Fail(AuthFailure.Validation, message ?? "The login data is invalid."),
                 HttpStatusCode.Unauthorized => Fail(AuthFailure.InvalidCredentials, message ?? "Incorrect email or password."),
+                HttpStatusCode.Forbidden => Fail(AuthFailure.AccountUnavailable, message ?? "The account is pending approval or inactive."),
                 _ => Fail(AuthFailure.Server, message ?? $"The platform returned an error ({(int)resp.StatusCode}).")
             };
         }

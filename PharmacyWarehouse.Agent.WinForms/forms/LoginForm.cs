@@ -1,28 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 using PharmacyWarehouse.Agent.Application.Auth;
+using PharmacyWarehouse.Agent.Application.Discovery.Mailbox;
 
 namespace PharmacyWarehouse.Setup.WinForms.Forms;
 
 public sealed class LoginForm : Form
 {
     private readonly LoginService _login;
+    private readonly DiscoveryClient _discovery;
 
     private readonly TextBox _email = new() { Width = 320 };
     private readonly TextBox _password = new() { Width = 320, UseSystemPasswordChar = true };
     private readonly Button _signIn = new() { Text = "Sign in", AutoSize = true };
     private readonly Label _status = new() { AutoSize = true, MaximumSize = new Size(320, 0) };
 
-    public LoginForm(LoginService login)
+    public LoginForm(LoginService login, DiscoveryClient discovery)
     {
         _login = login;
+        _discovery = discovery;
 
         Text = "Warehouse Agent - Sign in";
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -66,7 +60,23 @@ public sealed class LoginForm : Form
             if (result.Succeeded)
             {
                 _password.Clear(); // never keep the password in the UI
-                // Next wizard page goes here (for now the form stays open so you can see the result).
+
+                // Next wizard page: Database Discovery.
+                Hide();
+                using var discoveryPage = new DatabaseDiscoveryForm(_discovery);
+                if (discoveryPage.ShowDialog() == DialogResult.OK && discoveryPage.Selection is { } selection)
+                {
+                    // Next step (Permission Check) will receive 'selection'. For now just show it.
+                    MessageBox.Show(
+                        $"Selected: {selection.Provider} - {selection.Location}" +
+                        (selection.DatabaseName is null ? "" : $" / {selection.DatabaseName}"),
+                        "Database selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Close();
+                }
+                else
+                {
+                    Show(); // user closed the page without choosing: back to the sign-in screen
+                }
             }
         }
         catch (Exception ex)
