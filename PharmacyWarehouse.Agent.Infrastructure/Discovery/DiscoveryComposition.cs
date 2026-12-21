@@ -15,6 +15,10 @@ public static class DiscoveryComposition
     public static DiscoveryClient CreateClient(ISecretProtector secrets) =>
         new(new SqliteDiscoveryMailbox(secrets));
 
+    /// <summary>Saves the final choice (credentials encrypted). The Worker reads it later with GetAsync.</summary>
+    public static IDatabaseSelectionStore CreateSelectionStore(ISecretProtector secrets) =>
+        new SqliteDatabaseSelectionStore(secrets);
+
     [SupportedOSPlatform("windows")]
     public static DiscoveryPollingLoop CreatePollingLoop(ISecretProtector secrets, Action<string>? log = null)
     {
@@ -30,7 +34,14 @@ public static class DiscoveryComposition
         var listing = new DatabaseListingService(
             new IDatabaseLister[] { new SqlServerDatabaseLister(), new MySqlDatabaseLister() });
 
-        var processor = new DiscoveryRequestProcessor(new SqliteDiscoveryMailbox(secrets), discovery, listing);
+        var permissions = new PermissionCheckService(new IPermissionChecker[]
+        {
+            new SqlServerPermissionChecker(),
+            new MySqlPermissionChecker(),
+            new AccessPermissionChecker()
+        });
+
+        var processor = new DiscoveryRequestProcessor(new SqliteDiscoveryMailbox(secrets), discovery, listing, permissions);
 
         return new DiscoveryPollingLoop(processor, log: log);
     }

@@ -36,12 +36,15 @@ public sealed class SqlServerDatabaseLister : IDatabaseLister
         }
     }
 
-    public static string BuildConnectionString(ListDatabasesRequest request)
+    public static string BuildConnectionString(ListDatabasesRequest request) =>
+        BuildConnectionString(request.Location, "master", request.Credentials);
+
+    public static string BuildConnectionString(string location, string database, DatabaseCredentials credentials)
     {
         var builder = new SqlConnectionStringBuilder
         {
-            DataSource = request.Location,
-            InitialCatalog = "master",   // never depend on the login's default database
+            DataSource = location,
+            InitialCatalog = database,   // for listing: master, never the login's default database
             ConnectTimeout = 8,
             ApplicationName = "PharmacyWarehouse.Agent",
             Pooling = false,             // don't keep password-bearing connections alive in a pool
@@ -49,14 +52,14 @@ public sealed class SqlServerDatabaseLister : IDatabaseLister
             TrustServerCertificate = true // local server, usually a self-signed certificate
         };
 
-        if (request.Credentials.Mode == AuthenticationMode.WindowsAuthentication)
+        if (credentials.Mode == AuthenticationMode.WindowsAuthentication)
         {
             builder.IntegratedSecurity = true;
         }
         else
         {
-            builder.UserID = request.Credentials.Username ?? "";
-            builder.Password = request.Credentials.Password ?? "";
+            builder.UserID = credentials.Username ?? "";
+            builder.Password = credentials.Password ?? "";
         }
 
         return builder.ConnectionString;

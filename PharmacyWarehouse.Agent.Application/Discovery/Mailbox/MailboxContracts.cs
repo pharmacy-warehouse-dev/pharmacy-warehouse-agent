@@ -6,7 +6,8 @@ namespace PharmacyWarehouse.Agent.Application.Discovery.Mailbox;
 public enum DiscoveryRequestType
 {
     DiscoverServers,
-    ListDatabases
+    ListDatabases,
+    CheckPermissions
 }
 
 public enum DiscoveryRequestStatus

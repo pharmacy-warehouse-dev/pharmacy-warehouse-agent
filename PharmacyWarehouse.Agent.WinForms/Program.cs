@@ -46,8 +46,9 @@ internal static class Program
 
             // Database Discovery talks to the Agent service through the mailbox in agent.db.
             var discoveryClient = DiscoveryComposition.CreateClient(secrets);
+            var selectionStore = DiscoveryComposition.CreateSelectionStore(secrets);
 
-            Application.Run(new LoginForm(loginService,discoveryClient));
+            Application.Run(new LoginForm(loginService, discoveryClient, selectionStore));
         }
         catch (Exception ex)
         {

@@ -51,6 +51,14 @@ public static class DependencyInjection
         services.AddSingleton<DiscoveryService>();
         services.AddSingleton<DatabaseListingService>();
 
+        // Permission checkers
+        services.AddSingleton<IPermissionChecker, SqlServerPermissionChecker>();
+        services.AddSingleton<IPermissionChecker, MySqlPermissionChecker>();
+        services.AddSingleton<IPermissionChecker, AccessPermissionChecker>();
+
+        // Permission service
+        services.AddSingleton<PermissionCheckService>();
+
         // Secret protection
         services.AddSingleton<ISecretProtector, DpapiSecretProtector>();
 

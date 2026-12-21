@@ -46,6 +46,9 @@ public sealed class DiscoveryClient
     public Task<ClientResult<DatabaseListResult>> ListDatabasesAsync(ListDatabasesRequest request, CancellationToken ct) =>
         SendAsync<DatabaseListResult>(DiscoveryRequestType.ListDatabases, DiscoveryJson.Serialize(request), ct);
 
+    public Task<ClientResult<PermissionCheckResult>> CheckPermissionsAsync(DatabaseSelection selection, CancellationToken ct) =>
+        SendAsync<PermissionCheckResult>(DiscoveryRequestType.CheckPermissions, DiscoveryJson.Serialize(selection), ct);
+
     private async Task<ClientResult<T>> SendAsync<T>(DiscoveryRequestType type, string? payload, CancellationToken ct)
     {
         var id = await _mailbox.EnqueueAsync(type, payload, ct);

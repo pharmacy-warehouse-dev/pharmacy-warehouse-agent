@@ -6,13 +6,16 @@ public sealed class DiscoveryRequestProcessor
     private readonly IDiscoveryMailbox _mailbox;
     private readonly DiscoveryService _discovery;
     private readonly DatabaseListingService _listing;
+    private readonly PermissionCheckService _permissions;
 
     public DiscoveryRequestProcessor(
-        IDiscoveryMailbox mailbox, DiscoveryService discovery, DatabaseListingService listing)
+        IDiscoveryMailbox mailbox, DiscoveryService discovery, DatabaseListingService listing,
+        PermissionCheckService permissions)
     {
         _mailbox = mailbox;
         _discovery = discovery;
         _listing = listing;
+        _permissions = permissions;
     }
 
     /// <returns>false if the mailbox was empty.</returns>
@@ -31,6 +34,9 @@ public sealed class DiscoveryRequestProcessor
                 DiscoveryRequestType.ListDatabases =>
                     DiscoveryJson.Serialize(await ListAsync(request.Payload, ct)),
 
+                DiscoveryRequestType.CheckPermissions =>
+                    DiscoveryJson.Serialize(await CheckAsync(request.Payload, ct)),
+
                 _ => throw new InvalidOperationException($"Unknown request type {request.Type}.")
             };
 
@@ -48,6 +54,15 @@ public sealed class DiscoveryRequestProcessor
         }
 
         return true;
+    }
+
+    private Task<PermissionCheckResult> CheckAsync(string? payload, CancellationToken ct)
+    {
+        var selection = payload is null ? null : DiscoveryJson.Deserialize<DatabaseSelection>(payload);
+        if (selection is null)
+            throw new InvalidOperationException("The CheckPermissions request had no readable payload.");
+
+        return _permissions.CheckAsync(selection, ct);
     }
 
     private Task<DatabaseListResult> ListAsync(string? payload, CancellationToken ct)
