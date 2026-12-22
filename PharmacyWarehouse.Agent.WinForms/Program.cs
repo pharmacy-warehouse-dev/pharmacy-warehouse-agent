@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using PharmacyWarehouse.Agent.Application.Auth;
 using PharmacyWarehouse.Agent.Infrastructure.Backend;
+using PharmacyWarehouse.Agent.Infrastructure.Discovery;
 using PharmacyWarehouse.Agent.Infrastructure.Persistence;
 using PharmacyWarehouse.Agent.Infrastructure.Security;
 using PharmacyWarehouse.Setup.WinForms.Forms;
@@ -37,12 +38,17 @@ internal static class Program
 
             // 3. Wiring (small enough that no DI container is needed yet).
             var http = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(30) };
+            var secrets = new DpapiSecretProtector();
             var loginService = new LoginService(
                 new AuthApi(http),
-                new SqliteSessionStore(new DpapiSecretProtector()),
+                new SqliteSessionStore(secrets),
                 policy);
 
-            Application.Run(new LoginForm(loginService));
+            // Database Discovery talks to the Agent service through the mailbox in agent.db.
+            var discoveryClient = DiscoveryComposition.CreateClient(secrets);
+            var selectionStore = DiscoveryComposition.CreateSelectionStore(secrets);
+
+            Application.Run(new LoginForm(loginService, discoveryClient, selectionStore));
         }
         catch (Exception ex)
         {

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace PharmacyWarehouse.Agent.Application.Auth;
 
-public enum AuthFailure { None, Validation, InvalidCredentials, Network, Server }
+public enum AuthFailure { None, Validation, InvalidCredentials, Network, Server, AccountUnavailable }
 
 public sealed record AuthApiResult(bool Succeeded, AuthFailure Failure, string Message, LoginResponseDto? Data);
 

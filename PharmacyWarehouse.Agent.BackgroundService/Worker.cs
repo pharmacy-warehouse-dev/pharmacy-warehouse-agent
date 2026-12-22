@@ -1,24 +1,28 @@
+using PharmacyWarehouse.Agent.Application.Discovery.Mailbox;
+
 namespace PharmacyWarehouse.Agent.BackgroundService
 {
-    public class Worker : BackgroundService
+    public class Worker : Microsoft.Extensions.Hosting.BackgroundService
     {
         private readonly ILogger<Worker> _logger;
+        private readonly DiscoveryPollingLoop _discoveryLoop;
 
-        public Worker(ILogger<Worker> logger)
+        public Worker(
+            ILogger<Worker> logger,
+            DiscoveryPollingLoop discoveryLoop)
         {
             _logger = logger;
+            _discoveryLoop = discoveryLoop;
         }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        protected override async Task ExecuteAsync(
+            CancellationToken stoppingToken)
         {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
-                }
-                await Task.Delay(1000, stoppingToken);
-            }
+            _logger.LogInformation("Agent Worker started.");
+
+            await _discoveryLoop.RunAsync(stoppingToken);
+
+            _logger.LogInformation("Agent Worker stopped.");
         }
     }
 }
