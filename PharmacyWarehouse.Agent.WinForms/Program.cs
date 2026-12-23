@@ -5,6 +5,7 @@ using PharmacyWarehouse.Agent.Infrastructure.Discovery;
 using PharmacyWarehouse.Agent.Infrastructure.Persistence;
 using PharmacyWarehouse.Agent.Infrastructure.Security;
 using PharmacyWarehouse.Setup.WinForms.Forms;
+using PharmacyWarehouse.Agent.Infrastructure.Schema;
 
 namespace PharmacyWarehouse.Setup.WinForms;
 
@@ -47,8 +48,9 @@ internal static class Program
             // Database Discovery talks to the Agent service through the mailbox in agent.db.
             var discoveryClient = DiscoveryComposition.CreateClient(secrets);
             var selectionStore = DiscoveryComposition.CreateSelectionStore(secrets);
-
-            Application.Run(new LoginForm(loginService, discoveryClient, selectionStore));
+            var syncStore = new SqliteSchemaSyncStore($"Data Source={AgentPaths.DatabaseFile}");
+            
+            Application.Run(new LoginForm(loginService, discoveryClient, selectionStore,syncStore));
         }
         catch (Exception ex)
         {

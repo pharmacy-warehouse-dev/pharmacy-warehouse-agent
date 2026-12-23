@@ -1,6 +1,7 @@
 using PharmacyWarehouse.Agent.Application.Auth;
 using PharmacyWarehouse.Agent.Application.Discovery;
 using PharmacyWarehouse.Agent.Application.Discovery.Mailbox;
+using PharmacyWarehouse.Agent.Application.Schema;
 
 namespace PharmacyWarehouse.Setup.WinForms.Forms;
 
@@ -9,17 +10,19 @@ public sealed class LoginForm : Form
     private readonly LoginService _login;
     private readonly DiscoveryClient _discovery;
     private readonly IDatabaseSelectionStore _selections;
+    private readonly ISchemaSyncStore _syncStore;
 
     private readonly TextBox _email = new() { Width = 320 };
     private readonly TextBox _password = new() { Width = 320, UseSystemPasswordChar = true };
     private readonly Button _signIn = new() { Text = "Sign in", AutoSize = true };
     private readonly Label _status = new() { AutoSize = true, MaximumSize = new Size(320, 0) };
 
-    public LoginForm(LoginService login, DiscoveryClient discovery, IDatabaseSelectionStore selections)
+    public LoginForm(LoginService login, DiscoveryClient discovery, IDatabaseSelectionStore selections, ISchemaSyncStore syncStore)
     {
         _login = login;
         _discovery = discovery;
         _selections = selections;
+        _syncStore = syncStore;
 
         Text = "Warehouse Agent - Sign in";
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -99,6 +102,11 @@ public sealed class LoginForm : Form
             if (answer == DialogResult.OK && permissionPage.Result is { } verified)
             {
                 await _selections.SaveAsync(verified, CancellationToken.None);
+
+                if (verified.Level == AccessLevel.ReadWrite)
+                {
+                    await _syncStore.MarkPendingAsync(CancellationToken.None);
+                }
 
                 MessageBox.Show(
                     $"Saved: {verified.Selection.Provider} - {verified.Selection.Location}" +
