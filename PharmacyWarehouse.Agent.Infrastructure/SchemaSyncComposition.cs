@@ -1,4 +1,5 @@
 ﻿using Microsoft.Data.SqlClient;
+using PharmacyWarehouse.Agent.Application.Heartbeat;
 using Microsoft.Extensions.DependencyInjection;
 using PharmacyWarehouse.Agent.Application.Auth;
 using PharmacyWarehouse.Agent.Application.Discovery;
@@ -86,11 +87,68 @@ public static class SchemaSyncComposition
         return services;
     }
 
+    // Call after AddSchemaSync().
+    public static IServiceCollection AddHeartbeat(
+        this IServiceCollection services,
+        string baseUrl,
+        string? readOnlyMode,
+        string? readWriteMode,
+        string agentVersion)
+    {
+        if (!baseUrl.EndsWith('/'))
+            baseUrl += "/";
+
+        // The platform's ConnectionMode value, as a number or a name. Empty = not sent.
+        static object? Parse(string? value) =>
+            string.IsNullOrWhiteSpace(value) ? null
+            : int.TryParse(value, out var number) ? number
+            : value;
+
+        services.AddSingleton<IHeartbeatApi>(sp =>
+        {
+            var sessions = sp.GetRequiredService<ISessionStore>();
+            var http = new HttpClient
+            {
+                BaseAddress = new Uri(baseUrl),
+                Timeout = TimeSpan.FromSeconds(20)
+            };
+            var refresher = CreateRefresher(http, sessions);
+            return new HeartbeatApi(
+                http,
+                async ct => (await sessions.GetAsync(ct))?.AccessToken,
+                refresher.RefreshAsync);
+        });
+
+        services.AddSingleton(sp => new HeartbeatService(
+            sp.GetRequiredService<IDatabaseSelectionStore>(),
+            sp.GetRequiredService<IHeartbeatApi>(),
+            level => level switch
+            {
+                AccessLevel.ReadOnly => Parse(readOnlyMode),
+                AccessLevel.ReadWrite => Parse(readWriteMode),
+                _ => null
+            },
+            agentVersion));
+
+        return services;
+    }
+
     private static SchemaApi CreateApi(
         HttpClient http,
         ISessionStore sessions)
     {
-        var refresher = new TokenRefresher(
+        var refresher = CreateRefresher(http, sessions);
+
+        return new SchemaApi(
+            http,
+            async ct => (await sessions.GetAsync(ct))?.AccessToken,
+            refresher.RefreshAsync);
+    }
+
+    private static TokenRefresher CreateRefresher(
+        HttpClient http,
+        ISessionStore sessions) =>
+        new TokenRefresher(
             http,
             async ct => (await sessions.GetAsync(ct))?.RefreshToken,
             async (token, expiresAt, ct) =>
@@ -107,10 +165,4 @@ public static class SchemaSyncComposition
                     },
                     ct);
             });
-
-        return new SchemaApi(
-            http,
-            async ct => (await sessions.GetAsync(ct))?.AccessToken,
-            refresher.RefreshAsync);
-    }
 }

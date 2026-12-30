@@ -29,8 +29,18 @@ public sealed class TokenRefresher
         _saveAccessToken = saveAccessToken;
     }
 
+    // Shared by all instances so two refresh calls never overlap.
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
     // True only when a new access token has been saved.
     public async Task<bool> RefreshAsync(CancellationToken ct)
+    {
+        await Gate.WaitAsync(ct);
+        try { return await RefreshCoreAsync(ct); }
+        finally { Gate.Release(); }
+    }
+
+    private async Task<bool> RefreshCoreAsync(CancellationToken ct)
     {
         var refreshToken = await _getRefreshToken(ct);
         if (string.IsNullOrEmpty(refreshToken))

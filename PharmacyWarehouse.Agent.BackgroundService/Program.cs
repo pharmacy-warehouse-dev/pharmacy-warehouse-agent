@@ -1,5 +1,7 @@
 using PharmacyWarehouse.Agent.Infrastructure;
 using PharmacyWarehouse.Agent.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace PharmacyWarehouse.Agent.BackgroundService;
 
@@ -9,6 +11,8 @@ public class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
 
+        builder.Services.AddWindowsService(o => o.ServiceName = "PharmacyWarehouseAgent");
+
         SqliteDatabaseInitializer.EnsureCreated();
 
         builder.Services.AddAgentDiscovery();
@@ -17,6 +21,12 @@ public class Program
             builder.Configuration["Backend:BaseUrl"]
             ?? throw new InvalidOperationException(
                 "Backend:BaseUrl is missing."));
+
+        builder.Services.AddHeartbeat(
+            builder.Configuration["Backend:BaseUrl"]!,
+            builder.Configuration["Heartbeat:ReadOnlyMode"],
+            builder.Configuration["Heartbeat:ReadWriteMode"],
+            typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
 
         builder.Services.AddHostedService<Worker>();
 
