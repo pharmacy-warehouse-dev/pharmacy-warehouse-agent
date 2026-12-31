@@ -60,9 +60,9 @@ public sealed class SchemaSyncService
             if (selection is null)
                 return;
 
-            if (await _checkAccess(selection.Selection, timeout.Token) != AccessLevel.ReadWrite)
+            if (await _checkAccess(selection.Selection, timeout.Token) == AccessLevel.None)
             {
-                await _syncStore.MarkFailedAsync(revision, "Read and write access is required.", ct);
+                await _syncStore.MarkFailedAsync(revision, "Read access is required.", ct);
                 return;
             }
 

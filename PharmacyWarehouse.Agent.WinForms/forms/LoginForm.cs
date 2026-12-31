@@ -103,10 +103,8 @@ public sealed class LoginForm : Form
             {
                 await _selections.SaveAsync(verified, CancellationToken.None);
 
-                if (verified.Level == AccessLevel.ReadWrite)
-                {
-                    await _syncStore.MarkPendingAsync(CancellationToken.None);
-                }
+                // The structure is sent in both modes (Read-Only and Read/Write).
+                await _syncStore.MarkPendingAsync(CancellationToken.None);
 
                 MessageBox.Show(
                     $"Saved: {verified.Selection.Provider} - {verified.Selection.Location}" +
